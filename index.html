@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AIC Guest Check-In</title>
+    <title>Guest Check-In</title>
     <link rel="icon" type="image/png" href="">
     <style>
         .logo-container {
@@ -146,24 +146,60 @@
         canvas.width = canvas.offsetWidth;
         canvas.height = canvas.offsetHeight;
 
-        canvas.addEventListener('mousedown', () => writing = true);
-        canvas.addEventListener('mouseup', () => {
+        function startPosition(x, y) {
+            writing = true;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        function endPosition() {
             writing = false;
             ctx.beginPath();
-            // Save signature as Base64 string to the hidden input
             document.getElementById('signature_data').value = canvas.toDataURL();
-        });
+        }
 
-        canvas.addEventListener('mousemove', (e) => {
+        function draw(x, y) {
             if (!writing) return;
             ctx.lineWidth = 2;
             ctx.lineCap = 'round';
             ctx.strokeStyle = '#000';
 
-            const rect = canvas.getBoundingClientRect();
-            ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+            ctx.lineTo(x, y);
             ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            startPosition(e.clientX - rect.left, e.clientY - rect.top);
         });
+        canvas.addEventListener('mouseup', endPosition);
+        canvas.addEventListener('mouseleave', endPosition);
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            draw(e.clientX - rect.left, e.clientY - rect.top);
+        });
+
+        // Touch events for mobile
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            startPosition(touch.clientX - rect.left, touch.clientY - rect.top);
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            endPosition();
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            draw(touch.clientX - rect.left, touch.clientY - rect.top);
+        }, { passive: false });
 
         function clearSignature() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
