@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guest Checkout</title>
+    <link rel="icon" type="image/png" href="">
+    <style>
+        body { font-family: sans-serif; background-color: #f4f4f9; display: flex; justify-content: center; padding: 50px; }
+        .container { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
+        input { width: 100%; padding: 10px; margin: 15px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background-color: #dc3545; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #c82333; }
+        .message { margin-top: 15px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Guest Checkout</h2>
+        <p>Enter your First and Last Name to check out.</p>
+        <input type="text" id="firstName" placeholder="First Name" required>
+        <input type="text" id="lastName" placeholder="Last Name" required>
+        <button onclick="checkout()">Check Out</button>
+        <div id="message" class="message"></div>
+        <div style="margin-top: 20px;">
+            <a href="/" style="color: #007bff; text-decoration: none;">&larr; Back to Check-In</a>
+        </div>
+        <div style="text-align: center; margin-top: 20px; color: #777; font-size: 12px;">
+            &copy; 2026 John Tarnaras. All Rights Reserved.
+        </div>
+    </div>
+    <script>
+        function checkout() {
+            const firstName = document.getElementById('firstName').value.trim();
+            const lastName = document.getElementById('lastName').value.trim();
+            const messageEl = document.getElementById('message');
+            if(!firstName || !lastName) return messageEl.textContent = 'Please enter both your First and Last Name.';
+            
+            fetch(`/api/guests/checkout-by-name`, { 
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ first_name: firstName, last_name: lastName })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.success) {
+                    messageEl.style.color = 'green';
+                    messageEl.textContent = 'Successfully checked out!';
+                    document.getElementById('firstName').value = '';
+                    document.getElementById('lastName').value = '';
+                } else {
+                    messageEl.style.color = 'red';
+                    messageEl.textContent = data.message || 'Checkout failed. Ensure ID is correct and active.';
+                }
+            }).catch(err => {
+                messageEl.style.color = 'red';
+                messageEl.textContent = 'Server error occurred.';
+            });
+        }
+    </script>
+</body>
+</html>
+

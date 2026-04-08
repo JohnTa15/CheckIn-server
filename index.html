@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIC Guest Check-In</title>
+    <link rel="icon" type="image/png" href="">
+    <style>
+        .logo-container {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .company-logo {
+            width: 60px;
+            height: auto;
+        }
+
+        body {
+            font-family: sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .form-container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        h2 {
+            color: #333;
+            text-align: center;
+        }
+
+        .field {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input[type="text"],
+        input[type="date"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        #signature-pad {
+            border: 1px solid #000;
+            background: #fafafa;
+            width: 100%;
+            height: 150px;
+            cursor: crosshair;
+        }
+
+        .actions {
+            margin-top: 20px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        .clear-btn {
+            background-color: #6c757d;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="form-container">
+        <div class="logo-container">
+            <img src="" alt="Company Logo" class="company-logo">
+        </div>
+        <h2>Guest Check-In</h2>
+        <form id="guestForm" action="/submit" method="POST">
+            <div class="field">
+                <label>Name</label>
+                <input type="text" name="first_name" required>
+            </div>
+            <div class="field">
+                <label>Surname</label>
+                <input type="text" name="last_name" required>
+            </div>
+            <div class="field">
+                <label>Date</label>
+                <input type="date" name="checkin_date" id="currentDate" readonly required>
+            </div>
+            <div class="field">
+                <label>Time</label>
+                <input type="time" name="checkin_time" id="currentTime" readonly required>
+            </div>
+            <div class="field">
+                <label>Signature</label>
+                <canvas id="signature-pad"></canvas>
+                <input type="hidden" name="signature_data" id="signature_data">
+                <button type="button" class="clear-btn" onclick="clearSignature()">Clear Signature</button>
+            </div>
+            <div class="actions" style="display: flex; gap: 10px;">
+                <button type="submit" style="flex: 1;">Check-In</button>
+                <button type="button" style="flex: 1; background-color: #6c757d;" onclick="window.location.href='/checkout'">Check-Out</button>
+            </div>
+        </form>
+        <div style="text-align: center; margin-top: 20px; color: #777; font-size: 12px;">
+            &copy; 2026 John Tarnaras. All Rights Reserved.
+        </div>
+    </div>
+
+    <script>
+        // Set default date to today
+        document.getElementById('currentDate').valueAsDate = new Date();
+        // Set default time to now
+        document.getElementById('currentTime').value = new Date().toTimeString().slice(0,5);
+
+        // Signature Pad Logic
+        const canvas = document.getElementById('signature-pad');
+        const ctx = canvas.getContext('2d');
+        let writing = false;
+
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+
+        canvas.addEventListener('mousedown', () => writing = true);
+        canvas.addEventListener('mouseup', () => {
+            writing = false;
+            ctx.beginPath();
+            // Save signature as Base64 string to the hidden input
+            document.getElementById('signature_data').value = canvas.toDataURL();
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!writing) return;
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#000';
+
+            const rect = canvas.getBoundingClientRect();
+            ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+            ctx.stroke();
+        });
+
+        function clearSignature() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('signature_data').value = "";
+        }
+    </script>
+
+</body>
+
+</html>

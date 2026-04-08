@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guest List Dashboard</title>
+    <link rel="icon" type="image/png" href="">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 40px 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            padding: 30px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #edf2f7;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .header h2 {
+            margin: 0;
+            color: #2d3748;
+            font-weight: 600;
+        }
+
+        .filters {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .filter-group label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #718096;
+        }
+
+        .filters input {
+            padding: 10px 15px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .filters input:focus {
+            border-color: #4299e1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 15px 20px;
+            text-align: left;
+            border-bottom: 1px solid #edf2f7;
+        }
+
+        th {
+            background-color: #f8fafc;
+            color: #4a5568;
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        td {
+            font-size: 15px;
+            color: #2d3748;
+        }
+
+        tr:hover td {
+            background-color: #f7fafc;
+        }
+
+        .signature img {
+            max-height: 40px;
+            background: #fff;
+            border: 1px solid #edf2f7;
+            border-radius: 4px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #a0aec0;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+	    <div class="header">
+		    <div style="display: flex; align-items: center; gap: 15px;">
+			    <img src="" alt="Company Logo" style="height: 40px; width: auto;">
+			    <h2>Guest Dashboard</h2>
+		    </div>
+            <a href="/" style="text-decoration:none; color:#4299e1; font-weight:500;">&larr; Back to Check-in</a>
+        </div>
+
+        <div class="filters">
+            <div class="filter-group">
+                <label>Search Name</label>
+                <input type="text" id="searchInput" placeholder="Search first or last name...">
+            </div>
+            <div class="filter-group">
+                <label>Start Date</label>
+                <input type="date" id="startDate">
+            </div>
+            <div class="filter-group">
+                <label>End Date</label>
+                <input type="date" id="endDate">
+            </div>
+        </div>
+
+        <table id="guestsTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>First Name</th>
+                    <th>Last Name</th>
+                    <th>Check-in Date</th>
+                    <th>Time In</th>
+                    <th>Time Out</th>
+                    <th>Status</th>
+                    <th>Signature</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Rows will be injected here -->
+            </tbody>
+        </table>
+        <div id="emptyState" class="empty-state" style="display: none;">
+            No guests found matching the criteria.
+        </div>
+        <div style="text-align: center; margin-top: 30px; color: #777; font-size: 12px;">
+            &copy; 2026 John Tarnaras. All Rights Reserved.
+        </div>
+    </div>
+
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const startDate = document.getElementById('startDate');
+        const endDate = document.getElementById('endDate');
+        const tableBody = document.querySelector('#guestsTable tbody');
+        const emptyState = document.getElementById('emptyState');
+        const guestsTable = document.getElementById('guestsTable');
+
+        function fetchGuests() {
+            const queryParams = new URLSearchParams();
+            if (searchInput.value) queryParams.append('search', searchInput.value);
+            if (startDate.value) queryParams.append('startDate', startDate.value);
+            if (endDate.value) queryParams.append('endDate', endDate.value);
+
+            fetch(`/api/guests?${queryParams.toString()}`)
+                .then(res => res.json())
+                .then(data => {
+                    tableBody.innerHTML = '';
+                    if (data.length === 0) {
+                        guestsTable.style.display = 'none';
+                        emptyState.style.display = 'block';
+                    } else {
+                        guestsTable.style.display = 'table';
+                        emptyState.style.display = 'none';
+                        data.forEach(guest => {
+                            const row = document.createElement('tr');
+                            
+                            // Format date correctly
+                            const dateObj = new Date(guest.checkin_date);
+                            const formattedDate = !isNaN(dateObj) ? dateObj.toLocaleDateString() : guest.checkin_date;
+
+                            let signatureHtml = '';
+                            if (guest.signature_data && guest.signature_data.startsWith('data:image')) {
+                                signatureHtml = `<img src="${guest.signature_data}" alt="Signature">`;
+                            } else {
+                                signatureHtml = `<span style="color: #a0aec0; font-size: 12px;">No signature</span>`;
+                            }
+
+                            let timeIn = guest.checkin_time || '-';
+                            let timeOut = guest.checkout_time || '-';
+                            let statusLabel = guest.status === 'checked-in' ? 
+                                '<span style="color: green; font-weight: bold;">Checked-In</span>' : 
+                                '<span style="color: gray;">Checked-Out</span>';
+                                
+                            let actionBtn = guest.status === 'checked-in' ? 
+                                `<button onclick="checkoutGuest('${guest.id}')" style="padding: 6px 12px; background-color: #e53e3e; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px;">Check Out</button>` : 
+                                '-';
+
+                            row.innerHTML = `
+                                <td>#${guest.id}</td>
+                                <td>${guest.first_name}</td>
+                                <td>${guest.last_name}</td>
+                                <td>${formattedDate}</td>
+                                <td>${timeIn}</td>
+                                <td>${timeOut}</td>
+                                <td>${statusLabel}</td>
+                                <td class="signature">${signatureHtml}</td>
+                                <td>${actionBtn}</td>
+                            `;
+                            tableBody.appendChild(row);
+                        });
+                    }
+                })
+                .catch(err => console.error('Error fetching guests:', err));
+        }
+
+        // Add event listeners for dynamic filtering
+        searchInput.addEventListener('input', fetchGuests);
+        startDate.addEventListener('change', fetchGuests);
+        endDate.addEventListener('change', fetchGuests);
+
+        // Fetch initially
+        fetchGuests();
+
+        function checkoutGuest(id) {
+            if(confirm('Are you sure you want to check out this guest?')) {
+                fetch(`/api/guests/${id}/checkout`, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if(data.success) fetchGuests();
+                    else alert(data.message || 'Checkout failed');
+                })
+                .catch(err => alert('Error checking out guest'));
+            }
+        }
+    </script>
+</body>
+</html>

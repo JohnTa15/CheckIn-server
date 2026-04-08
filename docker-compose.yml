@@ -1,0 +1,39 @@
+# Copyright (c) 2026 John Tarnaras
+
+services:
+  db:
+    image: mariadb:latest
+    environment:
+      MARIADB_ROOT_PASSWORD: rootpassword
+      MARIADB_DATABASE: guest_db
+      MARIADB_USER: admin
+      MARIADB_PASSWORD: 2106615360@ic!
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - app-network
+
+  app:
+    image: node:latest
+    working_dir: /app
+    volumes:
+      - ./:/app
+    ports:
+      - "911:911"
+    environment:
+      - DB_HOST=db
+      - DB_USER=admin
+      - DB_PASSWORD=2106615360@ic!
+      - DB_NAME=guest_db
+    command: >
+      sh -c "npm install && node server.js"
+    depends_on:
+      - db
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
